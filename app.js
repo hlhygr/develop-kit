@@ -50,21 +50,68 @@
   "license": "MIT"
 }`;
 
+  const DIFF_SAMPLE_A = `{
+  "service": "order-api",
+  "version": 1,
+  "legacyMode": true,
+  "config": {
+    "timeout": 3000,
+    "theme": "light",
+    "retries": 2,
+    "cache": {
+      "enabled": true,
+      "ttl": 60,
+      "provider": "memory"
+    }
+  },
+  "tags": ["stable", "v1", "public"],
+  "maintainers": [
+    { "name": "Lin", "role": "owner", "active": true },
+    { "name": "Chen", "role": "developer", "active": true }
+  ],
+  "traceId": 900719925474099312345
+}`;
+
+  const DIFF_SAMPLE_B = `{
+  service: 'order-api',
+  version: '2.0',
+  releaseChannel: 'canary',
+  config: {
+    theme: 'dark',
+    retries: 3,
+    cache: {
+      enabled: true,
+      ttl: 120,
+      region: 'cn-east',
+    },
+  },
+  tags: ['stable', 'v2', 'public', 'edge'],
+  maintainers: [
+    { name: 'Lin', role: 'owner', active: true },
+    { name: 'Chen', role: 'maintainer', active: true, onCall: true },
+  ],
+  traceId: 900719925474099312346,
+}`;
+
   const STORAGE_KEYS = {
     theme: "jsoncode.theme",
     indent: "jsoncode.indent",
     sort: "jsoncode.sort",
     split: "jsoncode.split",
+    view: "jsoncode.view",
+    diffSplit: "jsoncode.diffSplit",
   };
 
   const LIVE_VALIDATE_LIMIT = 2 * 1024 * 1024;
   const AUTO_FORMAT_LIMIT = 8 * 1024 * 1024;
   const AUTO_FORMAT_DELAY = 200;
+  const AUTO_DIFF_DELAY = 240;
   const MAX_FILE_SIZE = 40 * 1024 * 1024;
   const HIGHLIGHT_MAX_CHARS = 900000;
   const HIGHLIGHT_MAX_LINES = 15000;
   const TREE_CHILD_LIMIT = 200;
   const TREE_AUTO_EXPAND_LIMIT = 400;
+  const DIFF_LIST_PAGE_SIZE = 150;
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const isMac = /Mac|iPhone|iPad|iPod/.test(
@@ -77,13 +124,19 @@
     workspace: document.getElementById("workspace"),
     resizer: document.getElementById("resizer"),
 
+    navFormatBtn: document.getElementById("navFormatBtn"),
+    navDiffBtn: document.getElementById("navDiffBtn"),
+    navDiffBadge: document.getElementById("navDiffBadge"),
+    formatActions: document.getElementById("formatActions"),
+    diffActions: document.getElementById("diffActions"),
+
     input: document.getElementById("input"),
     inputGutter: document.getElementById("inputGutter"),
     positionText: document.getElementById("positionText"),
     charCount: document.getElementById("charCount"),
     inputHint: document.getElementById("inputHint"),
-    inputPane: document.querySelector(".input-pane"),
-    paneTitle: document.querySelector(".input-pane .pane-title"),
+    inputPane: document.querySelector("#workspace .input-pane"),
+    paneTitle: document.querySelector("#workspace .input-pane .pane-title"),
 
     formatBtn: document.getElementById("formatBtn"),
     minifyBtn: document.getElementById("minifyBtn"),
@@ -130,6 +183,82 @@
     formatKbd: document.getElementById("formatKbd"),
     hintFormat: document.getElementById("hintFormat"),
     hintMinify: document.getElementById("hintMinify"),
+    hintOpen: document.getElementById("hintOpen"),
+    formatStatusHints: document.getElementById("formatStatusHints"),
+    diffStatusHints: document.getElementById("diffStatusHints"),
+    hintDiffRun: document.getElementById("hintDiffRun"),
+    hintDiffSwap: document.getElementById("hintDiffSwap"),
+
+    /* Diff workspace DOM */
+    diffWorkspace: document.getElementById("diffWorkspace"),
+    diffInputs: document.getElementById("diffInputs"),
+    diffResizer: document.getElementById("diffResizer"),
+    diffResultPane: document.getElementById("diffResultPane"),
+
+    diffSwapBtn: document.getElementById("diffSwapBtn"),
+    diffSampleBtn: document.getElementById("diffSampleBtn"),
+    diffRunBtn: document.getElementById("diffRunBtn"),
+    diffRunKbd: document.getElementById("diffRunKbd"),
+
+    diffPaneA: document.getElementById("diffPaneA"),
+    diffTitleA: document.getElementById("diffTitleA"),
+    diffFormatChipA: document.getElementById("diffFormatChipA"),
+    diffOpenABtn: document.getElementById("diffOpenABtn"),
+    diffFormatABtn: document.getElementById("diffFormatABtn"),
+    diffClearABtn: document.getElementById("diffClearABtn"),
+    diffGutterA: document.getElementById("diffGutterA"),
+    diffInputA: document.getElementById("diffInputA"),
+    diffPosA: document.getElementById("diffPosA"),
+    diffCharCountA: document.getElementById("diffCharCountA"),
+    diffHintA: document.getElementById("diffHintA"),
+
+    diffPaneB: document.getElementById("diffPaneB"),
+    diffTitleB: document.getElementById("diffTitleB"),
+    diffFormatChipB: document.getElementById("diffFormatChipB"),
+    diffOpenBBtn: document.getElementById("diffOpenBBtn"),
+    diffFormatBBtn: document.getElementById("diffFormatBBtn"),
+    diffClearBBtn: document.getElementById("diffClearBBtn"),
+    diffGutterB: document.getElementById("diffGutterB"),
+    diffInputB: document.getElementById("diffInputB"),
+    diffPosB: document.getElementById("diffPosB"),
+    diffCharCountB: document.getElementById("diffCharCountB"),
+    diffHintB: document.getElementById("diffHintB"),
+
+    diffTreeTab: document.getElementById("diffTreeTab"),
+    diffListTab: document.getElementById("diffListTab"),
+    diffSummaryBar: document.getElementById("diffSummaryBar"),
+    diffCopyReportBtn: document.getElementById("diffCopyReportBtn"),
+    diffToggleExpandBtn: document.getElementById("diffToggleExpandBtn"),
+    diffToggleExpandLabel: document.getElementById("diffToggleExpandLabel"),
+
+    diffEmptyState: document.getElementById("diffEmptyState"),
+    diffEmptyTitle: document.getElementById("diffEmptyTitle"),
+    diffEmptyText: document.getElementById("diffEmptyText"),
+    diffEmptySampleBtn: document.getElementById("diffEmptySampleBtn"),
+    diffErrorView: document.getElementById("diffErrorView"),
+    diffEqualBanner: document.getElementById("diffEqualBanner"),
+
+    diffTreePanel: document.getElementById("diffTreePanel"),
+    diffTreeSearch: document.getElementById("diffTreeSearch"),
+    diffTreeMatch: document.getElementById("diffTreeMatch"),
+    diffExpandAllBtn: document.getElementById("diffExpandAllBtn"),
+    diffCollapseAllBtn: document.getElementById("diffCollapseAllBtn"),
+    diffTreeScroll: document.getElementById("diffTreeScroll"),
+    diffTreeRoot: document.getElementById("diffTreeRoot"),
+    diffTreeNoMatch: document.getElementById("diffTreeNoMatch"),
+
+    diffListPanel: document.getElementById("diffListPanel"),
+    diffFilterBar: document.getElementById("diffFilterBar"),
+    diffListSearch: document.getElementById("diffListSearch"),
+    diffListMatch: document.getElementById("diffListMatch"),
+    diffListScroll: document.getElementById("diffListScroll"),
+    diffListRoot: document.getElementById("diffListRoot"),
+    diffListNoMatch: document.getElementById("diffListNoMatch"),
+
+    diffResultStats: document.getElementById("diffResultStats"),
+    diffOnlyChangesBtn: document.getElementById("diffOnlyChangesBtn"),
+    diffIgnoreOrderBtn: document.getElementById("diffIgnoreOrderBtn"),
+    diffSortKeysBtn: document.getElementById("diffSortKeysBtn"),
 
     fileInput: document.getElementById("fileInput"),
     dropOverlay: document.getElementById("dropOverlay"),
@@ -137,6 +266,8 @@
   };
 
   const state = {
+    activeView: "format", // format | diff
+
     mode: "formatted",
     view: "empty", // empty | result | error
     activeTab: "result",
@@ -174,6 +305,38 @@
     treeTimer: null,
     dragDepth: 0,
     dragState: null,
+
+    diff: {
+      view: "empty", // empty | result | error
+      activeTab: "tree", // tree | list
+      filter: "all", // all | added | removed | changed
+      onlyChanges: true,
+      ignoreArrayOrder: false,
+      sortKeys: false,
+      resultExpanded: false,
+      split: 44,
+
+      fileNameA: null,
+      fileNameB: null,
+      fileTarget: null, // null | "a" | "b"
+
+      sideA: { status: "empty", format: null, error: null, ast: null, stats: null, warnings: [] },
+      sideB: { status: "empty", format: null, error: null, ast: null, stats: null, warnings: [] },
+
+      result: null,
+      expanded: new Set(["$"]),
+      fullPaths: new Set(),
+      treeSearch: "",
+      listSearch: "",
+      listLimit: DIFF_LIST_PAGE_SIZE,
+
+      autoTimer: null,
+      treeSearchTimer: null,
+      listSearchTimer: null,
+      dragState: null,
+      lastGutterA: -1,
+      lastGutterB: -1,
+    },
   };
 
   let lastGutterLineCount = -1;
@@ -378,6 +541,21 @@
     if (persist) storageSet(STORAGE_KEYS.split, String(safe));
   }
 
+  function applyDiffSplit(percent, persist) {
+    const safe = clamp(percent, 22, 72);
+    state.diff.split = safe;
+    dom.diffWorkspace.style.gridTemplateRows =
+      "minmax(120px, " +
+      safe +
+      "fr) 12px minmax(160px, " +
+      (100 - safe) +
+      "fr)";
+    dom.diffResizer.setAttribute("aria-valuemin", "22");
+    dom.diffResizer.setAttribute("aria-valuemax", "72");
+    dom.diffResizer.setAttribute("aria-valuenow", String(Math.round(safe)));
+    if (persist) storageSet(STORAGE_KEYS.diffSplit, String(safe));
+  }
+
   function loadPreferences() {
     const indent = storageGet(STORAGE_KEYS.indent);
     if (indent === "2" || indent === "4" || indent === "tab") {
@@ -391,6 +569,10 @@
     const rawSplit = parseFloat(storageGet(STORAGE_KEYS.split));
     if (!isNaN(rawSplit)) applySplit(rawSplit, false);
     else applySplit(50, false);
+
+    const rawDiffSplit = parseFloat(storageGet(STORAGE_KEYS.diffSplit));
+    if (!isNaN(rawDiffSplit)) applyDiffSplit(rawDiffSplit, false);
+    else applyDiffSplit(44, false);
 
     applyTheme(getInitialTheme(), false);
   }
@@ -415,15 +597,17 @@
     dom.formatKbd.textContent = isMac ? "⌘↵" : "Ctrl ↵";
     dom.hintFormat.textContent = isMac ? "⌘↵" : "Ctrl ↵";
     dom.hintMinify.textContent = isMac ? "⌘⇧M" : "Ctrl Shift M";
+    if (dom.hintOpen) dom.hintOpen.textContent = isMac ? "⌘O" : "Ctrl O";
 
-    const openHint = document.querySelector(
-      ".status-hints span:nth-child(3) kbd"
-    );
-    if (openHint) openHint.textContent = isMac ? "⌘O" : "Ctrl O";
+    if (dom.diffRunKbd) dom.diffRunKbd.textContent = isMac ? "⌘↵" : "Ctrl ↵";
+    if (dom.hintDiffRun) dom.hintDiffRun.textContent = isMac ? "⌘↵" : "Ctrl ↵";
+    if (dom.hintDiffSwap) dom.hintDiffSwap.textContent = isMac ? "⌘⇧X" : "Ctrl Shift X";
 
     dom.formatBtn.title = "格式化 JSON（" + mod + " + Enter）";
     dom.minifyBtn.title = "压缩为一行（" + mod + " + Shift + M）";
     dom.openBtn.title = "打开本地 JSON 文件（" + mod + " + O）";
+    dom.diffRunBtn.title = "开始递归对比（" + mod + " + Enter）";
+    dom.diffSwapBtn.title = "交换对象 A 与对象 B（" + mod + " + Shift + X）";
 
     dom.input.placeholder =
       "{\n" +
@@ -527,9 +711,11 @@
       title = "已暂停自动校验，手动格式化仍可处理";
     }
 
-    dom.statusPill.dataset.state = tone;
-    dom.statusText.textContent = label;
-    dom.statusPill.title = title || label;
+    if (state.activeView === "format") {
+      dom.statusPill.dataset.state = tone;
+      dom.statusText.textContent = label;
+      dom.statusPill.title = title || label;
+    }
 
     dom.paneTitle.classList.toggle(
       "is-valid",
@@ -2198,6 +2384,1711 @@
   }
 
   /* ============================================================
+     Menu & View Switching
+     ============================================================ */
+
+  function switchView(view, options) {
+    const opts = options || {};
+    const next = view === "diff" ? "diff" : "format";
+    state.activeView = next;
+
+    const isFormat = next === "format";
+
+    dom.navFormatBtn.setAttribute("aria-selected", isFormat ? "true" : "false");
+    dom.navDiffBtn.setAttribute("aria-selected", !isFormat ? "true" : "false");
+    dom.navFormatBtn.tabIndex = isFormat ? 0 : -1;
+    dom.navDiffBtn.tabIndex = !isFormat ? 0 : -1;
+
+    dom.workspace.hidden = !isFormat;
+    dom.diffWorkspace.hidden = isFormat;
+    dom.formatActions.hidden = !isFormat;
+    dom.diffActions.hidden = isFormat;
+    dom.formatStatusHints.hidden = !isFormat;
+    dom.diffStatusHints.hidden = isFormat;
+
+    if (opts.persist !== false) {
+      storageSet(STORAGE_KEYS.view, next);
+    }
+
+    if (isFormat) {
+      updateStatus();
+    } else {
+      updateDiffEditorMetrics("a");
+      updateDiffEditorMetrics("b");
+      updateDiffStatusBar();
+    }
+
+    if (opts.focusNav) {
+      (isFormat ? dom.navFormatBtn : dom.navDiffBtn).focus();
+    }
+  }
+
+  function handleNavKeydown(event) {
+    if (
+      event.key !== "ArrowLeft" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const order = ["format", "diff"];
+    const currentIndex = order.indexOf(state.activeView);
+    let nextIndex = 0;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % order.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + order.length) % order.length;
+    } else if (event.key === "End") {
+      nextIndex = order.length - 1;
+    }
+    switchView(order[nextIndex], { focusNav: true });
+  }
+
+  /* ============================================================
+     Diff workspace — editors, parsing, recursive diff & rendering
+     ============================================================ */
+
+  function getDiffSideDom(side) {
+    if (side === "a") {
+      return {
+        input: dom.diffInputA,
+        gutter: dom.diffGutterA,
+        pos: dom.diffPosA,
+        charCount: dom.diffCharCountA,
+        hint: dom.diffHintA,
+        clearBtn: dom.diffClearABtn,
+        title: dom.diffTitleA,
+        chip: dom.diffFormatChipA,
+        pane: dom.diffPaneA,
+      };
+    }
+    return {
+      input: dom.diffInputB,
+      gutter: dom.diffGutterB,
+      pos: dom.diffPosB,
+      charCount: dom.diffCharCountB,
+      hint: dom.diffHintB,
+      clearBtn: dom.diffClearBBtn,
+      title: dom.diffTitleB,
+      chip: dom.diffFormatChipB,
+      pane: dom.diffPaneB,
+    };
+  }
+
+  function syncDiffGutter(side) {
+    const d = getDiffSideDom(side);
+    d.gutter.scrollTop = d.input.scrollTop;
+  }
+
+  function updateDiffCaretPosition(side) {
+    const d = getDiffSideDom(side);
+    const pos = indexToPosition(d.input.value, d.input.selectionStart);
+    d.pos.textContent = "第 " + pos.line + " 行，第 " + pos.column + " 列";
+  }
+
+  function updateDiffEditorMetrics(side) {
+    const d = getDiffSideDom(side);
+    const value = d.input.value;
+    const lines = countLines(value);
+    const cacheKey = side === "a" ? "lastGutterA" : "lastGutterB";
+
+    if (lines !== state.diff[cacheKey]) {
+      d.gutter.textContent = getLineNumbers(lines);
+      state.diff[cacheKey] = lines;
+    }
+
+    d.charCount.textContent = formatNumber(value.length) + " 字符";
+    d.clearBtn.disabled = value.length === 0;
+    updateDiffCaretPosition(side);
+    syncDiffGutter(side);
+  }
+
+  function focusDiffInputAt(side, index) {
+    if (state.diff.resultExpanded) {
+      toggleDiffResultExpand(false);
+    }
+    const d = getDiffSideDom(side);
+    const safeIndex = clamp(index, 0, d.input.value.length);
+    const position = indexToPosition(d.input.value, safeIndex);
+    const lineHeight =
+      parseFloat(window.getComputedStyle(d.input).lineHeight) || 22;
+
+    d.input.focus({ preventScroll: true });
+    d.input.setSelectionRange(
+      safeIndex,
+      Math.min(safeIndex + 1, d.input.value.length)
+    );
+
+    const top =
+      (position.line - 1) * lineHeight -
+      d.input.clientHeight / 2 +
+      lineHeight;
+    d.input.scrollTop = Math.max(0, top);
+    syncDiffGutter(side);
+    updateDiffCaretPosition(side);
+  }
+
+  function updateDiffSideHeader(side) {
+    const d = getDiffSideDom(side);
+    const info = side === "a" ? state.diff.sideA : state.diff.sideB;
+    const fileName = side === "a" ? state.diff.fileNameA : state.diff.fileNameB;
+
+    d.title.classList.toggle("is-valid", info.status === "valid");
+    d.title.classList.toggle("is-invalid", info.status === "invalid");
+    d.title.classList.toggle(
+      "is-warning",
+      info.status === "valid" && info.warnings && info.warnings.length > 0
+    );
+
+    if (info.status === "valid") {
+      d.chip.textContent = info.format === "object" ? "JS 对象" : "JSON";
+    } else if (info.status === "invalid") {
+      d.chip.textContent = "语法错误";
+    } else {
+      d.chip.textContent = "JSON / 对象";
+    }
+
+    d.hint.textContent =
+      fileName ||
+      (side === "a"
+        ? "支持 JSON 与 JS 对象字面量"
+        : "输入后自动递归对比");
+    d.hint.title = fileName || "";
+  }
+
+  function updateDiffStatusBar() {
+    const diff = state.diff;
+    const total =
+      diff.view === "result" && diff.result ? diff.result.summary.total : 0;
+
+    if (diff.view === "result" && total > 0) {
+      dom.navDiffBadge.hidden = false;
+      dom.navDiffBadge.textContent = total > 99 ? "99+" : String(total);
+    } else {
+      dom.navDiffBadge.hidden = true;
+      dom.navDiffBadge.textContent = "";
+    }
+
+    if (state.activeView !== "diff") return;
+
+    let label = "等待输入对象 A 和对象 B";
+    let tone = "empty";
+    let title = "";
+
+    if (diff.view === "error") {
+      const errA = diff.sideA.status === "invalid" ? diff.sideA.error : null;
+      const errB = diff.sideB.status === "invalid" ? diff.sideB.error : null;
+      if (errA && errB) {
+        label = "对象 A 与对象 B 均有语法错误";
+        title = "点击定位到对象 A 错误位置";
+      } else if (errA) {
+        const pos = indexToPosition(errA.text || dom.diffInputA.value, errA.index);
+        label = "对象 A 第 " + pos.line + " 行第 " + pos.column + " 列 · " + errA.message;
+        title = "点击定位到对象 A 错误位置";
+      } else if (errB) {
+        const pos = indexToPosition(errB.text || dom.diffInputB.value, errB.index);
+        label = "对象 B 第 " + pos.line + " 行第 " + pos.column + " 列 · " + errB.message;
+        title = "点击定位到对象 B 错误位置";
+      }
+      tone = "invalid";
+    } else if (diff.view === "result" && diff.result) {
+      const s = diff.result.summary;
+      if (diff.result.equal) {
+        label = "对比完成 · 两份数据完全一致";
+        tone = "valid";
+        title = "未发现任何差异";
+      } else {
+        const parts = [];
+        if (s.added) parts.push("+" + formatNumber(s.added) + " 新增");
+        if (s.removed) parts.push("-" + formatNumber(s.removed) + " 缺失");
+        if (s.changed) parts.push("~" + formatNumber(s.changed) + " 修改");
+        label = "发现 " + formatNumber(s.total) + " 处差异 · " + parts.join(" · ");
+        tone = "warning";
+        title = label;
+      }
+    } else if (diff.sideA.status === "invalid" || diff.sideB.status === "invalid") {
+      const sideLabel = diff.sideA.status === "invalid" ? "对象 A" : "对象 B";
+      const err = diff.sideA.status === "invalid" ? diff.sideA.error : diff.sideB.error;
+      const pos = indexToPosition(err.text || "", err.index);
+      label = sideLabel + " 第 " + pos.line + " 行第 " + pos.column + " 列 · " + err.message;
+      tone = "invalid";
+      title = "点击定位到错误位置";
+    } else if (diff.sideA.status === "valid" && diff.sideB.status === "empty") {
+      label = "已解析对象 A · 请继续输入对象 B";
+      tone = "empty";
+    } else if (diff.sideB.status === "valid" && diff.sideA.status === "empty") {
+      label = "已解析对象 B · 请继续输入对象 A";
+      tone = "empty";
+    }
+
+    dom.statusPill.dataset.state = tone;
+    dom.statusText.textContent = label;
+    dom.statusPill.title = title || label;
+  }
+
+  function parseDiffSide(text) {
+    if (!text.trim()) {
+      return {
+        status: "empty",
+        format: null,
+        error: null,
+        ast: null,
+        stats: null,
+        warnings: [],
+      };
+    }
+    try {
+      const parsed = Core.parseJsonOrObject(text);
+      return {
+        status: "valid",
+        format: parsed.format,
+        error: null,
+        ast: parsed.ast,
+        stats: parsed.stats,
+        warnings: parsed.warnings,
+      };
+    } catch (error) {
+      return {
+        status: "invalid",
+        format: null,
+        error: normalizeParseError(error, text),
+        ast: null,
+        stats: null,
+        warnings: [],
+      };
+    }
+  }
+
+  function cancelAutoDiff() {
+    if (state.diff.autoTimer) {
+      clearTimeout(state.diff.autoTimer);
+      state.diff.autoTimer = null;
+    }
+  }
+
+  function scheduleAutoDiff() {
+    cancelAutoDiff();
+    if (
+      dom.diffInputA.value.length > AUTO_FORMAT_LIMIT ||
+      dom.diffInputB.value.length > AUTO_FORMAT_LIMIT
+    ) {
+      return;
+    }
+    state.diff.autoTimer = setTimeout(function () {
+      state.diff.autoTimer = null;
+      runDiff({ quiet: true, auto: true });
+    }, AUTO_DIFF_DELAY);
+  }
+
+  function defaultDiffExpandedPaths(tree) {
+    const expanded = new Set(["$"]);
+    let count = 0;
+    const MAX_AUTO_EXPAND = 300;
+
+    (function walk(node) {
+      if (count >= MAX_AUTO_EXPAND) return;
+      if (node.kind === "container_changed") {
+        expanded.add(node.path);
+        count++;
+        for (let i = 0; i < node.children.length; i++) {
+          walk(node.children[i]);
+        }
+      } else if (node.path === "$" && node.children.length > 0) {
+        expanded.add(node.path);
+        for (let i = 0; i < Math.min(node.children.length, 12); i++) {
+          const ch = node.children[i];
+          if (ch.children && ch.children.length > 0 && count < 30) {
+            expanded.add(ch.path);
+            count++;
+          }
+        }
+      }
+    })(tree);
+
+    return expanded;
+  }
+
+  function runDiff(options) {
+    const opts = options || {};
+    cancelAutoDiff();
+
+    const textA = dom.diffInputA.value;
+    const textB = dom.diffInputB.value;
+    const hasA = textA.trim().length > 0;
+    const hasB = textB.trim().length > 0;
+
+    state.diff.sideA = parseDiffSide(textA);
+    state.diff.sideB = parseDiffSide(textB);
+    updateDiffSideHeader("a");
+    updateDiffSideHeader("b");
+
+    if (!hasA && !hasB) {
+      state.diff.view = "empty";
+      state.diff.result = null;
+      dom.diffEmptyTitle.textContent = "放进两份 JSON 或 JS 对象";
+      dom.diffEmptyText.textContent =
+        "在上方分别粘贴对象 A 与对象 B，自动递归对比每一层属性的新增、缺失、值修改与类型变更。";
+      if (!opts.quiet) {
+        showToast("先在对象 A 和对象 B 中输入内容再对比", { tone: "warning" });
+        dom.diffInputA.focus();
+      }
+      updateDiffChrome();
+      updateDiffStatusBar();
+      return false;
+    }
+
+    if (!hasA || !hasB) {
+      const filledInvalid =
+        (hasA && state.diff.sideA.status === "invalid") ||
+        (hasB && state.diff.sideB.status === "invalid");
+
+      if (filledInvalid && !opts.auto) {
+        state.diff.view = "error";
+        state.diff.result = null;
+        renderDiffErrors();
+        updateDiffChrome();
+        updateDiffStatusBar();
+        return false;
+      }
+
+      state.diff.view = "empty";
+      state.diff.result = null;
+      if (hasA && !hasB) {
+        dom.diffEmptyTitle.textContent =
+          state.diff.sideA.status === "invalid"
+            ? "对象 A 有语法错误，且缺少对象 B"
+            : "已就绪对象 A，请继续输入对象 B";
+        dom.diffEmptyText.textContent =
+          state.diff.sideA.status === "invalid"
+            ? "修正对象 A 的语法并在右侧填入对象 B 后，即可自动生成递归差异。"
+            : "在右侧粘贴要对比的 JSON 或 JS 对象，系统将自动递归比对所有属性。";
+      } else {
+        dom.diffEmptyTitle.textContent =
+          state.diff.sideB.status === "invalid"
+            ? "对象 B 有语法错误，且缺少对象 A"
+            : "已就绪对象 B，请继续输入对象 A";
+        dom.diffEmptyText.textContent =
+          state.diff.sideB.status === "invalid"
+            ? "修正对象 B 的语法并在左侧填入对象 A 后，即可自动生成递归差异。"
+            : "在左侧粘贴基准 JSON 或 JS 对象，系统将自动递归比对所有属性。";
+      }
+
+      if (!opts.quiet) {
+        showToast(hasA ? "请继续在对象 B 中输入内容" : "请先在对象 A 中输入内容", {
+          tone: "warning",
+        });
+        (hasA ? dom.diffInputB : dom.diffInputA).focus();
+      }
+
+      updateDiffChrome();
+      updateDiffStatusBar();
+      return false;
+    }
+
+    if (
+      state.diff.sideA.status === "invalid" ||
+      state.diff.sideB.status === "invalid"
+    ) {
+      state.diff.view = "error";
+      state.diff.result = null;
+      renderDiffErrors();
+      updateDiffChrome();
+      updateDiffStatusBar();
+      return false;
+    }
+
+    const result = Core.diffJson(state.diff.sideA.ast, state.diff.sideB.ast, {
+      ignoreArrayOrder: state.diff.ignoreArrayOrder,
+      sortKeys: state.diff.sortKeys,
+    });
+
+    state.diff.result = result;
+    state.diff.view = "result";
+    state.diff.expanded = defaultDiffExpandedPaths(result.tree);
+    state.diff.fullPaths = new Set();
+    state.diff.listLimit = DIFF_LIST_PAGE_SIZE;
+
+    updateDiffSummary();
+    updateDiffChrome();
+    renderActiveDiffPanel({ preserveScroll: !!opts.preserveScroll });
+    updateDiffStatusBar();
+
+    if (!opts.quiet) {
+      if (result.equal) {
+        showToast("对比完成：两份数据完全一致", { tone: "success" });
+      } else {
+        showToast(
+          "对比完成：共发现 " + formatNumber(result.summary.total) + " 处差异",
+          { tone: "success" }
+        );
+      }
+    }
+
+    return true;
+  }
+
+  function renderDiffErrors() {
+    dom.diffErrorView.textContent = "";
+    const grid = el("div", "diff-error-grid");
+
+    const sides = [
+      { key: "a", label: "对象 A（基准）", info: state.diff.sideA },
+      { key: "b", label: "对象 B（对比）", info: state.diff.sideB },
+    ];
+
+    sides.forEach(function (item) {
+      if (item.info.status !== "invalid" || !item.info.error) return;
+      const err = item.info.error;
+      const position = indexToPosition(err.text || "", err.index);
+      const block = el("div", "diff-error-block");
+
+      const head = el("div", "error-head");
+      const iconWrap = el("div", "error-icon");
+      iconWrap.appendChild(createIcon("i-x-circle"));
+      head.appendChild(iconWrap);
+
+      const titleWrap = el("div");
+      titleWrap.appendChild(el("div", "error-kicker", item.label + " · 解析失败"));
+      titleWrap.appendChild(el("h2", "error-title", err.message));
+      head.appendChild(titleWrap);
+
+      const location = el("div", "error-location");
+      location.appendChild(el("span", "location-pill", "第 " + position.line + " 行"));
+      location.appendChild(el("span", "location-pill", "第 " + position.column + " 列"));
+      location.appendChild(
+        el("span", "location-pill", "字符偏移 " + formatNumber(err.index))
+      );
+
+      const snippet = buildErrorSnippet(err, position);
+
+      const actions = el("div", "error-actions");
+      const locateBtn = el("button", "btn btn-primary", "");
+      locateBtn.type = "button";
+      locateBtn.appendChild(createIcon("i-locate"));
+      locateBtn.appendChild(document.createTextNode("定位到 " + item.label));
+      locateBtn.addEventListener("click", function () {
+        focusDiffInputAt(item.key, err.index);
+      });
+      actions.appendChild(locateBtn);
+
+      block.appendChild(head);
+      block.appendChild(location);
+      block.appendChild(snippet);
+
+      if (err.hint) {
+        const hint = el("div", "error-hint");
+        hint.appendChild(createIcon("i-alert"));
+        hint.appendChild(el("span", null, err.hint));
+        block.appendChild(hint);
+      }
+
+      block.appendChild(actions);
+      grid.appendChild(block);
+    });
+
+    dom.diffErrorView.appendChild(grid);
+  }
+
+  function updateDiffSummary() {
+    dom.diffSummaryBar.textContent = "";
+    const result = state.diff.result;
+    if (!result) {
+      dom.diffSummaryBar.hidden = true;
+      return;
+    }
+
+    dom.diffSummaryBar.hidden = false;
+    const s = result.summary;
+
+    if (result.equal) {
+      dom.diffSummaryBar.appendChild(el("span", "diff-pill diff-pill-equal", "完全一致"));
+    } else {
+      if (s.added > 0) {
+        dom.diffSummaryBar.appendChild(
+          el("span", "diff-pill diff-pill-added", "+" + formatNumber(s.added) + " 新增")
+        );
+      }
+      if (s.removed > 0) {
+        dom.diffSummaryBar.appendChild(
+          el("span", "diff-pill diff-pill-removed", "-" + formatNumber(s.removed) + " 缺失")
+        );
+      }
+      if (s.changed > 0) {
+        dom.diffSummaryBar.appendChild(
+          el("span", "diff-pill diff-pill-changed", "~" + formatNumber(s.changed) + " 修改")
+        );
+      }
+    }
+
+    const filterCounts = {
+      all: s.total,
+      added: s.added,
+      removed: s.removed,
+      changed: s.changed,
+    };
+    const countEls = dom.diffFilterBar.querySelectorAll("[data-count]");
+    for (let i = 0; i < countEls.length; i++) {
+      const key = countEls[i].dataset.count;
+      countEls[i].textContent = formatNumber(filterCounts[key] || 0);
+    }
+  }
+
+  function updateDiffChrome() {
+    const diff = state.diff;
+    const hasResult = diff.view === "result" && !!diff.result;
+
+    dom.diffTreeTab.disabled = !hasResult;
+    dom.diffListTab.disabled = !hasResult;
+    dom.diffTreeTab.setAttribute(
+      "aria-selected",
+      diff.activeTab === "tree" ? "true" : "false"
+    );
+    dom.diffListTab.setAttribute(
+      "aria-selected",
+      diff.activeTab === "list" ? "true" : "false"
+    );
+    dom.diffTreeTab.tabIndex = diff.activeTab === "tree" ? 0 : -1;
+    dom.diffListTab.tabIndex = diff.activeTab === "list" ? 0 : -1;
+
+    dom.diffCopyReportBtn.disabled = !hasResult;
+
+    dom.diffOnlyChangesBtn.setAttribute(
+      "aria-pressed",
+      diff.onlyChanges ? "true" : "false"
+    );
+    dom.diffIgnoreOrderBtn.setAttribute(
+      "aria-pressed",
+      diff.ignoreArrayOrder ? "true" : "false"
+    );
+    dom.diffSortKeysBtn.setAttribute(
+      "aria-pressed",
+      diff.sortKeys ? "true" : "false"
+    );
+
+    dom.diffSummaryBar.hidden = !hasResult;
+
+    if (diff.view === "result") {
+      dom.diffEmptyState.hidden = true;
+      dom.diffErrorView.hidden = true;
+      dom.diffEqualBanner.hidden = !diff.result.equal;
+      dom.diffTreePanel.hidden = diff.activeTab !== "tree";
+      dom.diffListPanel.hidden = diff.activeTab !== "list";
+
+      const s = diff.result.summary;
+      if (diff.result.equal) {
+        dom.diffResultStats.innerHTML =
+          "<strong>0</strong> 处差异 · 对象 A（" +
+          formatNumber(diff.sideA.stats ? diff.sideA.stats.nodes : 0) +
+          " 节点）与对象 B（" +
+          formatNumber(diff.sideB.stats ? diff.sideB.stats.nodes : 0) +
+          " 节点）完全一致";
+      } else {
+        dom.diffResultStats.innerHTML =
+          "共 <strong>" +
+          formatNumber(s.total) +
+          "</strong> 处差异 · 新增 <strong>" +
+          formatNumber(s.added) +
+          "</strong> · 缺失 <strong>" +
+          formatNumber(s.removed) +
+          "</strong> · 修改 <strong>" +
+          formatNumber(s.changed) +
+          "</strong>";
+      }
+    } else if (diff.view === "error") {
+      dom.diffEmptyState.hidden = true;
+      dom.diffErrorView.hidden = false;
+      dom.diffEqualBanner.hidden = true;
+      dom.diffTreePanel.hidden = true;
+      dom.diffListPanel.hidden = true;
+      dom.diffResultStats.textContent = "解析失败，请先修正语法错误";
+    } else {
+      dom.diffEmptyState.hidden = false;
+      dom.diffErrorView.hidden = true;
+      dom.diffEqualBanner.hidden = true;
+      dom.diffTreePanel.hidden = true;
+      dom.diffListPanel.hidden = true;
+      dom.diffResultStats.textContent = "等待输入对象 A 和对象 B";
+    }
+  }
+
+  function selectDiffTab(tab, options) {
+    const opts = options || {};
+    if (state.diff.view !== "result") return;
+    state.diff.activeTab = tab === "list" ? "list" : "tree";
+    updateDiffChrome();
+    renderActiveDiffPanel({ preserveScroll: true });
+    if (opts.focus) {
+      (state.diff.activeTab === "list" ? dom.diffListTab : dom.diffTreeTab).focus();
+    }
+  }
+
+  function renderActiveDiffPanel(options) {
+    if (state.diff.view !== "result" || !state.diff.result) return;
+    if (state.diff.activeTab === "tree") {
+      renderDiffTree(options);
+    } else {
+      renderDiffList(options);
+    }
+  }
+
+  function nodeCompactText(node, maxLen) {
+    if (!node) return "";
+    const limit = maxLen || 120;
+    if (node.type === "string") return JSON.stringify(node.value);
+    if (node.type === "number" || node.type === "bigint") return node.raw;
+    if (node.type === "boolean") return node.value ? "true" : "false";
+    if (node.type === "null") return "null";
+    if (node.type === "undefined") return "undefined";
+    const text = Core.serializeJson(node, { minify: true });
+    if (text.length <= limit) return text;
+    return text.slice(0, limit - 1) + "…";
+  }
+
+  function nodePrettyText(node) {
+    if (!node) return "";
+    if (!isContainer(node)) {
+      return nodeCompactText(node, 4000);
+    }
+    return Core.serializeJson(node, {
+      indentUnit: "  ",
+      minify: false,
+      sortKeys: state.diff.sortKeys,
+    });
+  }
+
+  function buildInertDiffChildren(astNode, parentPath, inheritedKind) {
+    if (!astNode || !isContainer(astNode)) return [];
+    if (astNode.type === "object") {
+      const entries = state.diff.sortKeys
+        ? astNode.entries.slice().sort(function (a, b) {
+            return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+          })
+        : astNode.entries;
+      return entries.map(function (entry) {
+        const childPath = Core.joinPath(parentPath, entry.key);
+        return {
+          kind: inheritedKind,
+          path: childPath,
+          key: entry.key,
+          isIndex: false,
+          left: inheritedKind === "removed" ? entry.value : null,
+          right: inheritedKind === "added" ? entry.value : null,
+          leftStart: inheritedKind === "removed" ? entry.start : null,
+          rightStart: inheritedKind === "added" ? entry.start : null,
+          typeChanged: false,
+          children: [],
+          inertAst: entry.value,
+          diffCount: 0,
+        };
+      });
+    }
+    return astNode.items.map(function (item, idx) {
+      const childPath = parentPath + "[" + idx + "]";
+      return {
+        kind: inheritedKind,
+        path: childPath,
+        key: idx,
+        isIndex: true,
+        left: inheritedKind === "removed" ? item : null,
+        right: inheritedKind === "added" ? item : null,
+        leftStart: inheritedKind === "removed" ? item.start : null,
+        rightStart: inheritedKind === "added" ? item.start : null,
+        typeChanged: false,
+        children: [],
+        inertAst: item,
+        diffCount: 0,
+      };
+    });
+  }
+
+  function getDiffNodeChildren(diffNode) {
+    if (diffNode.children && diffNode.children.length > 0) {
+      return diffNode.children;
+    }
+    if (diffNode.kind === "added" && diffNode.right && isContainer(diffNode.right)) {
+      return buildInertDiffChildren(diffNode.right, diffNode.path, "added");
+    }
+    if (diffNode.kind === "removed" && diffNode.left && isContainer(diffNode.left)) {
+      return buildInertDiffChildren(diffNode.left, diffNode.path, "removed");
+    }
+    return [];
+  }
+
+  function diffNodeHasExpandableChildren(diffNode) {
+    if (diffNode.children && diffNode.children.length > 0) return true;
+    if (diffNode.kind === "added" && diffNode.right && isContainer(diffNode.right)) {
+      return containerSize(diffNode.right) > 0;
+    }
+    if (diffNode.kind === "removed" && diffNode.left && isContainer(diffNode.left)) {
+      return containerSize(diffNode.left) > 0;
+    }
+    return false;
+  }
+
+  function diffNodeMatchesQuery(diffNode, query) {
+    if (!query) return true;
+    if (diffNode.path && diffNode.path.toLowerCase().indexOf(query) !== -1) {
+      return true;
+    }
+    if (
+      !diffNode.isIndex &&
+      diffNode.key !== null &&
+      String(diffNode.key).toLowerCase().indexOf(query) !== -1
+    ) {
+      return true;
+    }
+    if (diffNode.left && !isContainer(diffNode.left)) {
+      if (nodeCompactText(diffNode.left, 500).toLowerCase().indexOf(query) !== -1) {
+        return true;
+      }
+    }
+    if (diffNode.right && !isContainer(diffNode.right)) {
+      if (nodeCompactText(diffNode.right, 500).toLowerCase().indexOf(query) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function diffSubtreeMatches(diffNode, query, onlyChanges) {
+    if (onlyChanges && diffNode.kind === "equal") return false;
+    if (diffNodeMatchesQuery(diffNode, query)) return true;
+    const children = getDiffNodeChildren(diffNode);
+    for (let i = 0; i < children.length; i++) {
+      if (diffSubtreeMatches(children[i], query, onlyChanges)) return true;
+    }
+    return false;
+  }
+
+  function countDiffTreeMatches(diffNode, query, onlyChanges) {
+    if (onlyChanges && diffNode.kind === "equal") return 0;
+    let count = diffNodeMatchesQuery(diffNode, query) ? 1 : 0;
+    const children = getDiffNodeChildren(diffNode);
+    for (let i = 0; i < children.length; i++) {
+      count += countDiffTreeMatches(children[i], query, onlyChanges);
+    }
+    return count;
+  }
+
+  function renderDiffTree(options) {
+    const opts = options || {};
+    const preserveScroll = !!opts.preserveScroll;
+    const scrollTop = preserveScroll ? dom.diffTreeScroll.scrollTop : 0;
+    const result = state.diff.result;
+    const query = state.diff.treeSearch.trim().toLowerCase();
+    const onlyChanges = state.diff.onlyChanges && result && !result.equal;
+
+    dom.diffTreeRoot.textContent = "";
+    dom.diffTreeRoot.hidden = true;
+    dom.diffTreeNoMatch.hidden = true;
+    dom.diffTreeMatch.hidden = !query;
+
+    if (!result) {
+      dom.diffTreeScroll.scrollTop = 0;
+      return;
+    }
+
+    if (query) {
+      const matchCount = countDiffTreeMatches(result.tree, query, onlyChanges);
+      dom.diffTreeMatch.textContent = formatNumber(matchCount) + " 处匹配";
+      if (matchCount === 0) {
+        dom.diffTreeNoMatch.hidden = false;
+        dom.diffTreeScroll.scrollTop = 0;
+        return;
+      }
+    }
+
+    dom.diffTreeRoot.hidden = false;
+    renderDiffTreeNode(result.tree, dom.diffTreeRoot, query, onlyChanges, false);
+    dom.diffTreeScroll.scrollTop = scrollTop;
+  }
+
+  function renderDiffTreeNode(diffNode, parent, query, onlyChanges, revealAll) {
+    if (onlyChanges && diffNode.kind === "equal") {
+      return false;
+    }
+
+    const selfMatches = !!query && diffNodeMatchesQuery(diffNode, query);
+    const hasMatch = !!query && diffSubtreeMatches(diffNode, query, onlyChanges);
+
+    if (query && !revealAll && !hasMatch) {
+      return false;
+    }
+
+    const expandable = diffNodeHasExpandableChildren(diffNode);
+    const open =
+      expandable &&
+      (query ? selfMatches || hasMatch : state.diff.expanded.has(diffNode.path));
+
+    parent.appendChild(createDiffTreeRow(diffNode, expandable, open, query));
+
+    if (expandable && open) {
+      let children = getDiffNodeChildren(diffNode);
+      if (onlyChanges) {
+        children = children.filter(function (ch) {
+          return ch.kind !== "equal";
+        });
+      }
+      if (query && !revealAll && !selfMatches) {
+        children = children.filter(function (ch) {
+          return diffSubtreeMatches(ch, query, onlyChanges);
+        });
+      }
+
+      if (children.length > 0) {
+        const limit = state.diff.fullPaths.has(diffNode.path)
+          ? children.length
+          : TREE_CHILD_LIMIT;
+        const childrenWrap = el("div", "tree-children");
+
+        children.slice(0, limit).forEach(function (child) {
+          renderDiffTreeNode(
+            child,
+            childrenWrap,
+            query,
+            onlyChanges,
+            revealAll || selfMatches
+          );
+        });
+
+        if (children.length > limit) {
+          const moreWrap = el("div", "tree-more-wrap");
+          const moreBtn = el(
+            "button",
+            "tree-more",
+            "显示余下 " + formatNumber(children.length - limit) + " 项"
+          );
+          moreBtn.type = "button";
+          moreBtn.addEventListener("click", function () {
+            state.diff.fullPaths.add(diffNode.path);
+            renderDiffTree({ preserveScroll: true });
+          });
+          moreWrap.appendChild(moreBtn);
+          childrenWrap.appendChild(moreWrap);
+        }
+
+        parent.appendChild(childrenWrap);
+      }
+    }
+
+    return true;
+  }
+
+  function createDiffTreeRow(diffNode, expandable, open, query) {
+    const isRoot = diffNode.path === "$";
+    const rowClasses = ["tree-row"];
+    if (isRoot) rowClasses.push("tree-row-root");
+    if (diffNode.kind === "added") rowClasses.push("diff-row-added");
+    else if (diffNode.kind === "removed") rowClasses.push("diff-row-removed");
+    else if (diffNode.kind === "changed") rowClasses.push("diff-row-changed");
+    else if (diffNode.kind === "container_changed")
+      rowClasses.push("diff-row-container-changed");
+    else rowClasses.push("diff-row-equal");
+
+    const row = el("div", rowClasses.join(" "));
+    row.setAttribute("role", "treeitem");
+    row.dataset.path = diffNode.path;
+
+    if (expandable) {
+      row.setAttribute("aria-expanded", open ? "true" : "false");
+      if (query) {
+        const staticToggle = el("span", "tree-toggle");
+        staticToggle.appendChild(createIcon("i-chevron-down"));
+        staticToggle.setAttribute("aria-hidden", "true");
+        row.appendChild(staticToggle);
+      } else {
+        const toggle = el("button", "tree-toggle");
+        toggle.type = "button";
+        toggle.title = open ? "折叠" : "展开";
+        toggle.setAttribute("aria-label", (open ? "折叠 " : "展开 ") + diffNode.path);
+        toggle.appendChild(
+          createIcon(open ? "i-chevron-down" : "i-chevron-right")
+        );
+        toggle.addEventListener("click", function (event) {
+          event.stopPropagation();
+          toggleDiffTreePath(diffNode.path);
+        });
+        row.appendChild(toggle);
+      }
+    } else {
+      row.appendChild(el("span", "tree-spacer"));
+    }
+
+    // Diff status badge
+    if (diffNode.kind === "added") {
+      row.appendChild(el("span", "diff-badge diff-badge-added", "+"));
+    } else if (diffNode.kind === "removed") {
+      row.appendChild(el("span", "diff-badge diff-badge-removed", "−"));
+    } else if (diffNode.kind === "changed") {
+      row.appendChild(el("span", "diff-badge diff-badge-changed", "~"));
+    } else if (diffNode.kind === "container_changed") {
+      row.appendChild(
+        el(
+          "span",
+          "diff-badge diff-badge-container",
+          formatNumber(diffNode.diffCount) + " 差异"
+        )
+      );
+    } else {
+      row.appendChild(el("span", "diff-badge diff-badge-equal", "="));
+    }
+
+    // Key / Index / Root
+    if (isRoot) {
+      row.appendChild(el("span", "tree-key tree-key-root", "$"));
+    } else if (diffNode.isIndex) {
+      row.appendChild(el("span", "tree-index", "[" + diffNode.key + "]"));
+      row.appendChild(el("span", "tree-colon", ":"));
+    } else {
+      const keyEl = el("span", "tree-key");
+      appendHighlightedText(keyEl, String(diffNode.key), query);
+      row.appendChild(keyEl);
+      row.appendChild(el("span", "tree-colon", ":"));
+    }
+
+    // Value rendering
+    if (diffNode.kind === "changed") {
+      const wrap = el("span", "diff-inline-change");
+      const oldText = nodeCompactText(diffNode.left, 100);
+      const newText = nodeCompactText(diffNode.right, 100);
+
+      const oldSpan = el("span", "diff-val-old");
+      appendHighlightedText(oldSpan, oldText, query);
+      oldSpan.title = "对象 A：" + nodePrettyText(diffNode.left).slice(0, 800);
+
+      const newSpan = el("span", "diff-val-new");
+      appendHighlightedText(newSpan, newText, query);
+      newSpan.title = "对象 B：" + nodePrettyText(diffNode.right).slice(0, 800);
+
+      wrap.appendChild(oldSpan);
+      wrap.appendChild(el("span", "diff-val-arrow", "→"));
+      wrap.appendChild(newSpan);
+
+      if (diffNode.typeChanged) {
+        wrap.appendChild(
+          el(
+            "span",
+            "diff-val-note diff-val-note-type",
+            Core.nodeTypeLabel(diffNode.left) +
+              " → " +
+              Core.nodeTypeLabel(diffNode.right)
+          )
+        );
+      }
+
+      row.appendChild(wrap);
+    } else if (diffNode.kind === "added") {
+      const target = diffNode.right;
+      if (isContainer(target)) {
+        const size = containerSize(target);
+        row.appendChild(
+          el(
+            "span",
+            "tree-bracket",
+            target.type === "object"
+              ? size === 0
+                ? "{}"
+                : "{"
+              : size === 0
+              ? "[]"
+              : "["
+          )
+        );
+        if (size > 0) {
+          row.appendChild(el("span", "tree-count", formatNumber(size)));
+          row.appendChild(
+            el("span", "tree-bracket", target.type === "object" ? "}" : "]")
+          );
+        }
+      } else {
+        const val = el("span", "tree-value tree-value-" + target.type);
+        const txt = nodeCompactText(target, 240);
+        appendHighlightedText(val, txt, query);
+        val.title = txt;
+        row.appendChild(val);
+      }
+      if (!diffNode.inertAst) {
+        row.appendChild(
+          el("span", "diff-val-note diff-val-note-added", "仅 B 有")
+        );
+      }
+    } else if (diffNode.kind === "removed") {
+      const target = diffNode.left;
+      if (isContainer(target)) {
+        const size = containerSize(target);
+        row.appendChild(
+          el(
+            "span",
+            "tree-bracket",
+            target.type === "object"
+              ? size === 0
+                ? "{}"
+                : "{"
+              : size === 0
+              ? "[]"
+              : "["
+          )
+        );
+        if (size > 0) {
+          row.appendChild(el("span", "tree-count", formatNumber(size)));
+          row.appendChild(
+            el("span", "tree-bracket", target.type === "object" ? "}" : "]")
+          );
+        }
+      } else {
+        const val = el("span", "tree-value tree-value-" + target.type);
+        const txt = nodeCompactText(target, 240);
+        appendHighlightedText(val, txt, query);
+        val.title = txt;
+        row.appendChild(val);
+      }
+      if (!diffNode.inertAst) {
+        row.appendChild(
+          el("span", "diff-val-note diff-val-note-removed", "B 缺失")
+        );
+      }
+    } else {
+      const target = diffNode.left || diffNode.right;
+      if (isContainer(target)) {
+        const sizeA = diffNode.left ? containerSize(diffNode.left) : 0;
+        const sizeB = diffNode.right ? containerSize(diffNode.right) : 0;
+        const isObj = target.type === "object";
+        row.appendChild(el("span", "tree-bracket", isObj ? "{" : "["));
+        row.appendChild(
+          el(
+            "span",
+            "tree-count",
+            sizeA === sizeB
+              ? formatNumber(sizeA)
+              : formatNumber(sizeA) + " → " + formatNumber(sizeB)
+          )
+        );
+        row.appendChild(el("span", "tree-bracket", isObj ? "}" : "]"));
+      } else {
+        const val = el("span", "tree-value tree-value-" + target.type);
+        const txt = nodeCompactText(target, 240);
+        appendHighlightedText(val, txt, query);
+        val.title = txt;
+        row.appendChild(val);
+      }
+    }
+
+    // Hover actions: locate A, locate B, copy path
+    const actions = el("div", "diff-row-actions");
+
+    if (typeof diffNode.leftStart === "number") {
+      const btnA = el("button", "diff-mini-btn", "A");
+      btnA.type = "button";
+      btnA.title = "在对象 A 中定位 " + diffNode.path;
+      btnA.addEventListener("click", function (event) {
+        event.stopPropagation();
+        focusDiffInputAt("a", diffNode.leftStart);
+      });
+      actions.appendChild(btnA);
+    }
+
+    if (typeof diffNode.rightStart === "number") {
+      const btnB = el("button", "diff-mini-btn", "B");
+      btnB.type = "button";
+      btnB.title = "在对象 B 中定位 " + diffNode.path;
+      btnB.addEventListener("click", function (event) {
+        event.stopPropagation();
+        focusDiffInputAt("b", diffNode.rightStart);
+      });
+      actions.appendChild(btnB);
+    }
+
+    const copyBtn = el("button", "diff-mini-btn");
+    copyBtn.type = "button";
+    copyBtn.title = "复制路径 " + diffNode.path;
+    copyBtn.setAttribute("aria-label", "复制路径 " + diffNode.path);
+    copyBtn.appendChild(createIcon("i-copy"));
+    copyBtn.addEventListener("click", async function (event) {
+      event.stopPropagation();
+      const copied = await copyText(diffNode.path);
+      showToast(copied ? "已复制路径 " + diffNode.path : "复制失败", {
+        tone: copied ? "success" : "danger",
+      });
+    });
+    actions.appendChild(copyBtn);
+
+    row.appendChild(actions);
+    return row;
+  }
+
+  function toggleDiffTreePath(path) {
+    if (state.diff.expanded.has(path)) state.diff.expanded.delete(path);
+    else state.diff.expanded.add(path);
+    renderDiffTree({ preserveScroll: true });
+  }
+
+  function expandAllDiffTree() {
+    if (!state.diff.result) return;
+    const next = new Set();
+    let count = 0;
+    const MAX_NODES = 1500;
+
+    (function walk(node) {
+      if (count >= MAX_NODES) return;
+      if (diffNodeHasExpandableChildren(node)) {
+        next.add(node.path);
+        count++;
+        const children = getDiffNodeChildren(node);
+        for (let i = 0; i < children.length; i++) {
+          walk(children[i]);
+        }
+      }
+    })(state.diff.result.tree);
+
+    state.diff.expanded = next;
+    state.diff.fullPaths = new Set();
+    renderDiffTree({ preserveScroll: true });
+
+    if (count >= MAX_NODES) {
+      showToast("节点较多，已展开前 " + formatNumber(MAX_NODES) + " 个容器", {
+        tone: "warning",
+      });
+    }
+  }
+
+  function collapseAllDiffTree() {
+    state.diff.expanded = new Set(["$"]);
+    state.diff.fullPaths = new Set();
+    renderDiffTree({ preserveScroll: true });
+  }
+
+  function describeChange(change) {
+    if (change.type === "added") {
+      return {
+        tag: change.isIndex ? "新增元素" : "新增属性",
+        desc: "仅对象 B 存在",
+        tagClass: "diff-card-tag-added",
+      };
+    }
+    if (change.type === "removed") {
+      return {
+        tag: change.isIndex ? "缺失元素" : "缺失属性",
+        desc: "仅对象 A 存在，对象 B 缺失",
+        tagClass: "diff-card-tag-removed",
+      };
+    }
+    if (change.typeChanged) {
+      return {
+        tag: "类型变更",
+        desc:
+          Core.nodeTypeLabel(change.left) +
+          " → " +
+          Core.nodeTypeLabel(change.right),
+        tagClass: "diff-card-tag-changed",
+      };
+    }
+    return {
+      tag: "值不同",
+      desc: "同一路径的值发生变化",
+      tagClass: "diff-card-tag-changed",
+    };
+  }
+
+  function renderDiffList(options) {
+    const opts = options || {};
+    const preserveScroll = !!opts.preserveScroll;
+    const scrollTop = preserveScroll ? dom.diffListScroll.scrollTop : 0;
+    const result = state.diff.result;
+
+    dom.diffListRoot.textContent = "";
+    dom.diffListNoMatch.hidden = true;
+    dom.diffListMatch.hidden = true;
+
+    if (!result) return;
+
+    const filter = state.diff.filter;
+    const query = state.diff.listSearch.trim().toLowerCase();
+
+    const filtered = result.changes.filter(function (change) {
+      if (filter !== "all" && change.type !== filter) return false;
+      if (!query) return true;
+      if (change.path.toLowerCase().indexOf(query) !== -1) return true;
+      if (change.left && nodeCompactText(change.left, 400).toLowerCase().indexOf(query) !== -1) {
+        return true;
+      }
+      if (change.right && nodeCompactText(change.right, 400).toLowerCase().indexOf(query) !== -1) {
+        return true;
+      }
+      return false;
+    });
+
+    if (query) {
+      dom.diffListMatch.hidden = false;
+      dom.diffListMatch.textContent = formatNumber(filtered.length) + " 项匹配";
+    }
+
+    if (filtered.length === 0) {
+      dom.diffListNoMatch.hidden = false;
+      dom.diffListNoMatch.textContent = result.equal
+        ? "两份数据完全一致，没有差异项"
+        : "当前筛选条件下没有差异项";
+      dom.diffListScroll.scrollTop = 0;
+      return;
+    }
+
+    const limit = state.diff.listLimit;
+    const visible = filtered.slice(0, limit);
+
+    visible.forEach(function (change) {
+      const meta = describeChange(change);
+      const card = el("article", "diff-card diff-card-" + change.type);
+
+      const head = el("div", "diff-card-head");
+      const metaWrap = el("div", "diff-card-meta");
+      metaWrap.appendChild(el("span", "diff-card-tag " + meta.tagClass, meta.tag));
+
+      const pathEl = el("span", "diff-card-path");
+      appendHighlightedText(pathEl, change.path, query);
+      pathEl.title = change.path;
+      metaWrap.appendChild(pathEl);
+
+      metaWrap.appendChild(el("span", "diff-card-desc", meta.desc));
+      head.appendChild(metaWrap);
+
+      const actions = el("div", "diff-card-actions");
+
+      if (typeof change.leftStart === "number") {
+        const locateA = el("button", "diff-mini-btn", "定位 A");
+        locateA.type = "button";
+        locateA.addEventListener("click", function () {
+          focusDiffInputAt("a", change.leftStart);
+        });
+        actions.appendChild(locateA);
+      }
+
+      if (typeof change.rightStart === "number") {
+        const locateB = el("button", "diff-mini-btn", "定位 B");
+        locateB.type = "button";
+        locateB.addEventListener("click", function () {
+          focusDiffInputAt("b", change.rightStart);
+        });
+        actions.appendChild(locateB);
+      }
+
+      const copyPathBtn = el("button", "diff-mini-btn");
+      copyPathBtn.type = "button";
+      copyPathBtn.title = "复制路径 " + change.path;
+      copyPathBtn.setAttribute("aria-label", "复制路径 " + change.path);
+      copyPathBtn.appendChild(createIcon("i-copy"));
+      copyPathBtn.addEventListener("click", async function () {
+        const copied = await copyText(change.path);
+        showToast(copied ? "已复制路径 " + change.path : "复制失败", {
+          tone: copied ? "success" : "danger",
+        });
+      });
+      actions.appendChild(copyPathBtn);
+
+      head.appendChild(actions);
+      card.appendChild(head);
+
+      const body = el("div", "diff-card-body");
+
+      // Side A
+      const sideA = el(
+        "div",
+        "diff-card-side" +
+          (change.type === "removed" || change.type === "changed" ? " is-del" : "")
+      );
+      const labelA = el("div", "diff-card-side-label");
+      labelA.appendChild(el("span", null, "对象 A（基准）"));
+      labelA.appendChild(
+        el("span", "diff-card-side-type", Core.nodeTypeLabel(change.left))
+      );
+      sideA.appendChild(labelA);
+
+      if (change.left) {
+        const preA = el("pre", "diff-card-code");
+        preA.textContent = nodePrettyText(change.left);
+        sideA.appendChild(preA);
+      } else {
+        sideA.appendChild(
+          el(
+            "span",
+            "diff-card-missing",
+            change.isIndex ? "对象 A 中无此元素" : "对象 A 中无此属性"
+          )
+        );
+      }
+
+      // Side B
+      const sideB = el(
+        "div",
+        "diff-card-side" +
+          (change.type === "added" || change.type === "changed" ? " is-add" : "")
+      );
+      const labelB = el("div", "diff-card-side-label");
+      labelB.appendChild(el("span", null, "对象 B（对比）"));
+      labelB.appendChild(
+        el("span", "diff-card-side-type", Core.nodeTypeLabel(change.right))
+      );
+      sideB.appendChild(labelB);
+
+      if (change.right) {
+        const preB = el("pre", "diff-card-code");
+        preB.textContent = nodePrettyText(change.right);
+        sideB.appendChild(preB);
+      } else {
+        sideB.appendChild(
+          el(
+            "span",
+            "diff-card-missing",
+            change.isIndex ? "对象 B 中缺失此元素" : "对象 B 中缺失此属性"
+          )
+        );
+      }
+
+      body.appendChild(sideA);
+      body.appendChild(sideB);
+      card.appendChild(body);
+      dom.diffListRoot.appendChild(card);
+    });
+
+    if (filtered.length > limit) {
+      const moreWrap = el("div", "tree-more-wrap");
+      const moreBtn = el(
+        "button",
+        "tree-more",
+        "显示余下 " + formatNumber(filtered.length - limit) + " 项差异"
+      );
+      moreBtn.type = "button";
+      moreBtn.addEventListener("click", function () {
+        state.diff.listLimit += DIFF_LIST_PAGE_SIZE;
+        renderDiffList({ preserveScroll: true });
+      });
+      moreWrap.appendChild(moreBtn);
+      dom.diffListRoot.appendChild(moreWrap);
+    }
+
+    dom.diffListScroll.scrollTop = scrollTop;
+  }
+
+  function buildDiffReportJson() {
+    if (!state.diff.result) return "";
+    const result = state.diff.result;
+    const report = {
+      equal: result.equal,
+      summary: result.summary,
+      changes: result.changes.map(function (c) {
+        const item = {
+          type: c.type,
+          path: c.path,
+        };
+        if (c.typeChanged) item.typeChanged = true;
+        if (c.left) {
+          item.leftType = Core.nodeTypeLabel(c.left);
+          item.left = Core.serializeJson(c.left, { minify: true });
+        }
+        if (c.right) {
+          item.rightType = Core.nodeTypeLabel(c.right);
+          item.right = Core.serializeJson(c.right, { minify: true });
+        }
+        return item;
+      }),
+    };
+    return JSON.stringify(report, null, 2);
+  }
+
+  async function copyDiffReport() {
+    if (!state.diff.result) return;
+    const text = buildDiffReportJson();
+    const copied = await copyText(text);
+    showToast(copied ? "已复制 JSON 差异报告" : "复制失败", {
+      tone: copied ? "success" : "danger",
+    });
+  }
+
+  function toggleDiffResultExpand(force) {
+    const next =
+      typeof force === "boolean" ? force : !state.diff.resultExpanded;
+    state.diff.resultExpanded = next;
+    dom.diffWorkspace.classList.toggle("is-result-expanded", next);
+    dom.diffToggleExpandBtn.setAttribute("aria-pressed", next ? "true" : "false");
+    dom.diffToggleExpandLabel.textContent = next ? "还原输入区" : "展开结果";
+    dom.diffToggleExpandBtn.title = next ? "恢复显示对象 A/B 输入区" : "展开对比结果区";
+  }
+
+  function handleDiffInput(side) {
+    updateDiffEditorMetrics(side);
+    scheduleAutoDiff();
+  }
+
+  function formatDiffSide(side) {
+    const d = getDiffSideDom(side);
+    const raw = d.input.value;
+    if (!raw.trim()) {
+      showToast("对象 " + side.toUpperCase() + " 为空", { tone: "warning" });
+      d.input.focus();
+      return;
+    }
+    try {
+      const parsed = Core.parseJsonOrObject(raw);
+      const formatted = Core.serializeJson(parsed.ast, {
+        indentUnit: getIndentUnit(),
+        minify: false,
+        sortKeys: state.diff.sortKeys,
+      });
+      d.input.value = formatted;
+      updateDiffEditorMetrics(side);
+      runDiff({ quiet: true });
+      showToast("已格式化对象 " + side.toUpperCase(), { tone: "success" });
+    } catch (error) {
+      const record = normalizeParseError(error, raw);
+      const pos = indexToPosition(raw, record.index);
+      showToast(
+        "对象 " +
+          side.toUpperCase() +
+          " 第 " +
+          pos.line +
+          " 行第 " +
+          pos.column +
+          " 列 · " +
+          record.message,
+        {
+          tone: "danger",
+          duration: 5000,
+          actionLabel: "定位",
+          onAction: function () {
+            focusDiffInputAt(side, record.index);
+          },
+        }
+      );
+    }
+  }
+
+  function clearDiffSide(side) {
+    const d = getDiffSideDom(side);
+    if (!d.input.value) {
+      d.input.focus();
+      return;
+    }
+    const prevValue = d.input.value;
+    const prevFileName = side === "a" ? state.diff.fileNameA : state.diff.fileNameB;
+    d.input.value = "";
+    if (side === "a") state.diff.fileNameA = null;
+    else state.diff.fileNameB = null;
+    updateDiffEditorMetrics(side);
+    runDiff({ quiet: true, auto: true });
+    d.input.focus();
+
+    showToast("已清空对象 " + side.toUpperCase(), {
+      tone: "success",
+      actionLabel: "撤销",
+      duration: 5000,
+      onAction: function () {
+        d.input.value = prevValue;
+        if (side === "a") state.diff.fileNameA = prevFileName;
+        else state.diff.fileNameB = prevFileName;
+        updateDiffEditorMetrics(side);
+        runDiff({ quiet: true });
+        showToast("已撤销", { tone: "success" });
+      },
+    });
+  }
+
+  function swapDiffSides() {
+    const valA = dom.diffInputA.value;
+    const valB = dom.diffInputB.value;
+    if (!valA && !valB) {
+      showToast("两边输入均为空", { tone: "warning" });
+      return;
+    }
+    dom.diffInputA.value = valB;
+    dom.diffInputB.value = valA;
+    const tmpName = state.diff.fileNameA;
+    state.diff.fileNameA = state.diff.fileNameB;
+    state.diff.fileNameB = tmpName;
+    updateDiffEditorMetrics("a");
+    updateDiffEditorMetrics("b");
+    runDiff({ quiet: true });
+    showToast("已交换对象 A 与对象 B", { tone: "success" });
+  }
+
+  function loadDiffSample(options) {
+    const opts = options || {};
+    const prevA = dom.diffInputA.value;
+    const prevB = dom.diffInputB.value;
+    const hasPrev = prevA.length > 0 || prevB.length > 0;
+
+    if (state.diff.resultExpanded) {
+      toggleDiffResultExpand(false);
+    }
+
+    dom.diffInputA.value = DIFF_SAMPLE_A;
+    dom.diffInputB.value = DIFF_SAMPLE_B;
+    state.diff.fileNameA = null;
+    state.diff.fileNameB = null;
+    updateDiffEditorMetrics("a");
+    updateDiffEditorMetrics("b");
+    dom.diffInputA.scrollTop = 0;
+    dom.diffInputB.scrollTop = 0;
+    syncDiffGutter("a");
+    syncDiffGutter("b");
+
+    runDiff({ quiet: true });
+
+    if (!opts.silent) {
+      if (hasPrev) {
+        showToast("已载入对比示例（JSON vs JS 对象）", {
+          tone: "success",
+          actionLabel: "撤销",
+          duration: 6000,
+          onAction: function () {
+            dom.diffInputA.value = prevA;
+            dom.diffInputB.value = prevB;
+            updateDiffEditorMetrics("a");
+            updateDiffEditorMetrics("b");
+            runDiff({ quiet: true, auto: true });
+            showToast("已撤销", { tone: "success" });
+          },
+        });
+      } else {
+        showToast("已载入对比示例（JSON vs JS 对象）", { tone: "success" });
+      }
+    }
+  }
+
+  async function handleDiffFile(file, side) {
+    if (!file) return;
+    if (!isReadableFile(file)) {
+      showToast("请打开 .json 或文本文件", { tone: "warning" });
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      showToast("文件超过 40 MB，浏览器处理起来可能很卡", { tone: "danger" });
+      return;
+    }
+    let text;
+    try {
+      text = await readFileText(file);
+    } catch (error) {
+      showToast("读取文件失败", { tone: "danger" });
+      return;
+    }
+
+    const d = getDiffSideDom(side);
+    d.input.value = text;
+    if (side === "a") state.diff.fileNameA = file.name;
+    else state.diff.fileNameB = file.name;
+    updateDiffEditorMetrics(side);
+    d.input.scrollTop = 0;
+    syncDiffGutter(side);
+    runDiff({ quiet: true, auto: true });
+    showToast("已载入到对象 " + side.toUpperCase() + "：" + file.name, {
+      tone: "success",
+    });
+  }
+
+  function startDiffResize(event) {
+    if (window.innerWidth <= 960 || state.diff.resultExpanded) return;
+    event.preventDefault();
+    state.diff.dragState = {
+      pointerId: event.pointerId,
+      rect: dom.diffWorkspace.getBoundingClientRect(),
+    };
+    document.body.classList.add("is-resizing-row");
+    dom.diffResizer.classList.add("is-dragging");
+    try {
+      dom.diffResizer.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* best effort */
+    }
+  }
+
+  function moveDiffResize(event) {
+    if (!state.diff.dragState) return;
+    event.preventDefault();
+    const rect = state.diff.dragState.rect;
+    const styles = window.getComputedStyle(dom.diffWorkspace);
+    const padTop = parseFloat(styles.paddingTop) || 0;
+    const padBottom = parseFloat(styles.paddingBottom) || 0;
+    const usable = rect.height - padTop - padBottom;
+    const y = event.clientY - rect.top - padTop - 6;
+    const ratio = (y / (usable - 12)) * 100;
+    applyDiffSplit(ratio, false);
+  }
+
+  function endDiffResize() {
+    if (!state.diff.dragState) return;
+    state.diff.dragState = null;
+    document.body.classList.remove("is-resizing-row");
+    dom.diffResizer.classList.remove("is-dragging");
+    storageSet(STORAGE_KEYS.diffSplit, String(state.diff.split));
+  }
+
+  function handleDiffResizeKeydown(event) {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    applyDiffSplit(
+      state.diff.split + (event.key === "ArrowDown" ? 2 : -2),
+      true
+    );
+  }
+
+  function handleDiffTabsKeydown(event) {
+    if (
+      event.key !== "ArrowLeft" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const tabs = [dom.diffTreeTab, dom.diffListTab].filter(function (tab) {
+      return !tab.disabled;
+    });
+    if (!tabs.length) return;
+    const currentIndex = tabs.indexOf(document.activeElement);
+    let nextIndex = 0;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === "ArrowLeft")
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === "End") nextIndex = tabs.length - 1;
+    const next = tabs[nextIndex];
+    selectDiffTab(next === dom.diffListTab ? "list" : "tree", { focus: true });
+  }
+
+  function handleTextareaTab(textarea, onFallbackInput, event) {
+    if (event.key !== "Tab" || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const tab = "  ";
+
+    if (start === end) {
+      try {
+        const inserted = document.execCommand("insertText", false, tab);
+        if (!inserted) throw new Error("insertText unavailable");
+      } catch (error) {
+        textarea.setRangeText(tab, start, end, "end");
+        onFallbackInput();
+      }
+    } else {
+      const selected = textarea.value.slice(start, end);
+      const indented = selected
+        .split("\n")
+        .map(function (line) {
+          return tab + line;
+        })
+        .join("\n");
+      try {
+        textarea.setSelectionRange(start, end);
+        document.execCommand("insertText", false, indented);
+      } catch (error) {
+        textarea.setRangeText(indented, start, end, "select");
+        onFallbackInput();
+      }
+    }
+  }
+
+  /* ============================================================
      Event handlers
      ============================================================ */
 
@@ -2205,30 +4096,45 @@
     const mod = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
 
-    if (mod && !event.shiftKey && event.key === "Enter") {
-      event.preventDefault();
-      processJson("formatted");
-      return;
-    }
-
-    if (mod && event.shiftKey && key === "m") {
-      event.preventDefault();
-      processJson("minified");
-      return;
-    }
-
-    if (mod && !event.shiftKey && key === "o") {
-      event.preventDefault();
-      dom.fileInput.click();
-      return;
-    }
-
-    if (mod && !event.shiftKey && key === "s") {
-      if (state.resultText) {
+    if (state.activeView === "diff") {
+      if (mod && !event.shiftKey && event.key === "Enter") {
         event.preventDefault();
-        downloadResult();
+        runDiff();
+        return;
       }
-      return;
+
+      if (mod && event.shiftKey && key === "x") {
+        event.preventDefault();
+        swapDiffSides();
+        return;
+      }
+    } else {
+      if (mod && !event.shiftKey && event.key === "Enter") {
+        event.preventDefault();
+        processJson("formatted");
+        return;
+      }
+
+      if (mod && event.shiftKey && key === "m") {
+        event.preventDefault();
+        processJson("minified");
+        return;
+      }
+
+      if (mod && !event.shiftKey && key === "o") {
+        event.preventDefault();
+        state.diff.fileTarget = null;
+        dom.fileInput.click();
+        return;
+      }
+
+      if (mod && !event.shiftKey && key === "s") {
+        if (state.resultText) {
+          event.preventDefault();
+          downloadResult();
+        }
+        return;
+      }
     }
 
     if (event.key === "Escape") {
@@ -2240,42 +4146,7 @@
   }
 
   function handleEditorKeydown(event) {
-    if (event.key === "Tab" && !event.metaKey && !event.ctrlKey) {
-      event.preventDefault();
-
-      const start = dom.input.selectionStart;
-      const end = dom.input.selectionEnd;
-      const tab = "  ";
-
-      if (start === end) {
-        try {
-          const inserted = document.execCommand(
-            "insertText",
-            false,
-            tab
-          );
-          if (!inserted) throw new Error("insertText unavailable");
-        } catch (error) {
-          dom.input.setRangeText(tab, start, end, "end");
-          handleInput();
-        }
-      } else {
-        const selected = dom.input.value.slice(start, end);
-        const indented = selected
-          .split("\n")
-          .map(function (line) {
-            return tab + line;
-          })
-          .join("\n");
-        try {
-          dom.input.setSelectionRange(start, end);
-          document.execCommand("insertText", false, indented);
-        } catch (error) {
-          dom.input.setRangeText(indented, start, end, "select");
-          handleInput();
-        }
-      }
-    }
+    handleTextareaTab(dom.input, handleInput, event);
   }
 
   function handleTabsKeydown(event) {
@@ -2422,14 +4293,41 @@
     dom.dropOverlay.hidden = true;
 
     const files = event.dataTransfer && event.dataTransfer.files;
-    if (files && files.length > 0) {
-      handleFile(files[0]);
+    if (!files || files.length === 0) return;
+
+    if (state.activeView === "diff") {
+      if (files.length >= 2) {
+        handleDiffFile(files[0], "a");
+        handleDiffFile(files[1], "b");
+        return;
+      }
+      const target = event.target;
+      let side = "a";
+      if (target && dom.diffPaneB.contains(target)) {
+        side = "b";
+      } else if (target && dom.diffPaneA.contains(target)) {
+        side = "a";
+      } else if (dom.diffInputA.value.trim() && !dom.diffInputB.value.trim()) {
+        side = "b";
+      }
+      handleDiffFile(files[0], side);
+      return;
     }
+
+    handleFile(files[0]);
   }
 
   function updateFileFromInput() {
     const file = dom.fileInput.files && dom.fileInput.files[0];
-    if (file) handleFile(file);
+    const diffTarget = state.diff.fileTarget;
+    state.diff.fileTarget = null;
+    if (file) {
+      if (diffTarget === "a" || diffTarget === "b") {
+        handleDiffFile(file, diffTarget);
+      } else {
+        handleFile(file);
+      }
+    }
     dom.fileInput.value = "";
   }
 
@@ -2438,6 +4336,17 @@
      ============================================================ */
 
   function bindEvents() {
+    /* Menu navigation */
+    dom.navFormatBtn.addEventListener("click", function () {
+      switchView("format");
+    });
+    dom.navDiffBtn.addEventListener("click", function () {
+      switchView("diff");
+    });
+    dom.navFormatBtn.addEventListener("keydown", handleNavKeydown);
+    dom.navDiffBtn.addEventListener("keydown", handleNavKeydown);
+
+    /* Format workspace events */
     dom.formatBtn.addEventListener("click", function () {
       processJson("formatted");
     });
@@ -2448,6 +4357,7 @@
     dom.themeBtn.addEventListener("click", toggleTheme);
 
     dom.openBtn.addEventListener("click", function () {
+      state.diff.fileTarget = null;
       dom.fileInput.click();
     });
     dom.fileInput.addEventListener("change", updateFileFromInput);
@@ -2524,7 +4434,203 @@
     dom.input.addEventListener("click", updateCaretPosition);
     dom.input.addEventListener("select", updateCaretPosition);
 
+    /* Diff workspace events */
+    dom.diffRunBtn.addEventListener("click", function () {
+      runDiff();
+    });
+    dom.diffSwapBtn.addEventListener("click", swapDiffSides);
+    dom.diffSampleBtn.addEventListener("click", function () {
+      loadDiffSample();
+    });
+    dom.diffEmptySampleBtn.addEventListener("click", function () {
+      loadDiffSample();
+    });
+
+    dom.diffOpenABtn.addEventListener("click", function () {
+      state.diff.fileTarget = "a";
+      dom.fileInput.click();
+    });
+    dom.diffOpenBBtn.addEventListener("click", function () {
+      state.diff.fileTarget = "b";
+      dom.fileInput.click();
+    });
+    dom.diffFormatABtn.addEventListener("click", function () {
+      formatDiffSide("a");
+    });
+    dom.diffFormatBBtn.addEventListener("click", function () {
+      formatDiffSide("b");
+    });
+    dom.diffClearABtn.addEventListener("click", function () {
+      clearDiffSide("a");
+    });
+    dom.diffClearBBtn.addEventListener("click", function () {
+      clearDiffSide("b");
+    });
+
+    ["a", "b"].forEach(function (side) {
+      const d = getDiffSideDom(side);
+      d.input.addEventListener("input", function () {
+        handleDiffInput(side);
+      });
+      d.input.addEventListener("keydown", function (event) {
+        handleTextareaTab(
+          d.input,
+          function () {
+            handleDiffInput(side);
+          },
+          event
+        );
+      });
+      d.input.addEventListener("scroll", function () {
+        syncDiffGutter(side);
+      });
+      d.input.addEventListener("keyup", function () {
+        updateDiffCaretPosition(side);
+      });
+      d.input.addEventListener("click", function () {
+        updateDiffCaretPosition(side);
+      });
+      d.input.addEventListener("select", function () {
+        updateDiffCaretPosition(side);
+      });
+    });
+
+    dom.diffTreeTab.addEventListener("click", function () {
+      selectDiffTab("tree");
+    });
+    dom.diffListTab.addEventListener("click", function () {
+      selectDiffTab("list");
+    });
+    dom.diffTreeTab.addEventListener("keydown", handleDiffTabsKeydown);
+    dom.diffListTab.addEventListener("keydown", handleDiffTabsKeydown);
+
+    dom.diffCopyReportBtn.addEventListener("click", copyDiffReport);
+    dom.diffToggleExpandBtn.addEventListener("click", function () {
+      toggleDiffResultExpand();
+    });
+
+    dom.diffTreeSearch.addEventListener("input", function () {
+      if (state.diff.treeSearchTimer) {
+        clearTimeout(state.diff.treeSearchTimer);
+        state.diff.treeSearchTimer = null;
+      }
+      const value = dom.diffTreeSearch.value;
+      state.diff.treeSearchTimer = setTimeout(function () {
+        state.diff.treeSearchTimer = null;
+        if (dom.diffTreeSearch.value !== value) return;
+        state.diff.treeSearch = value;
+        renderDiffTree({ preserveScroll: false });
+      }, 140);
+    });
+    dom.diffTreeSearch.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (state.diff.treeSearchTimer) {
+          clearTimeout(state.diff.treeSearchTimer);
+          state.diff.treeSearchTimer = null;
+        }
+        state.diff.treeSearch = dom.diffTreeSearch.value;
+        renderDiffTree({ preserveScroll: false });
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        dom.diffTreeSearch.value = "";
+        state.diff.treeSearch = "";
+        renderDiffTree({ preserveScroll: false });
+        dom.diffTreeSearch.blur();
+      }
+    });
+
+    dom.diffExpandAllBtn.addEventListener("click", expandAllDiffTree);
+    dom.diffCollapseAllBtn.addEventListener("click", collapseAllDiffTree);
+
+    dom.diffFilterBar.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-filter]");
+      if (!btn) return;
+      const filter = btn.dataset.filter;
+      state.diff.filter = filter;
+      state.diff.listLimit = DIFF_LIST_PAGE_SIZE;
+      const buttons = dom.diffFilterBar.querySelectorAll("[data-filter]");
+      for (let i = 0; i < buttons.length; i++) {
+        buttons[i].setAttribute(
+          "aria-pressed",
+          buttons[i].dataset.filter === filter ? "true" : "false"
+        );
+      }
+      renderDiffList({ preserveScroll: false });
+    });
+
+    dom.diffListSearch.addEventListener("input", function () {
+      if (state.diff.listSearchTimer) {
+        clearTimeout(state.diff.listSearchTimer);
+        state.diff.listSearchTimer = null;
+      }
+      const value = dom.diffListSearch.value;
+      state.diff.listSearchTimer = setTimeout(function () {
+        state.diff.listSearchTimer = null;
+        if (dom.diffListSearch.value !== value) return;
+        state.diff.listSearch = value;
+        state.diff.listLimit = DIFF_LIST_PAGE_SIZE;
+        renderDiffList({ preserveScroll: false });
+      }, 140);
+    });
+    dom.diffListSearch.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dom.diffListSearch.value = "";
+        state.diff.listSearch = "";
+        renderDiffList({ preserveScroll: false });
+        dom.diffListSearch.blur();
+      }
+    });
+
+    dom.diffOnlyChangesBtn.addEventListener("click", function () {
+      state.diff.onlyChanges = !state.diff.onlyChanges;
+      updateDiffChrome();
+      if (state.diff.view === "result") {
+        renderDiffTree({ preserveScroll: true });
+      }
+    });
+
+    dom.diffIgnoreOrderBtn.addEventListener("click", function () {
+      state.diff.ignoreArrayOrder = !state.diff.ignoreArrayOrder;
+      updateDiffChrome();
+      if (dom.diffInputA.value.trim() && dom.diffInputB.value.trim()) {
+        runDiff({ quiet: true, preserveScroll: true });
+      }
+    });
+
+    dom.diffSortKeysBtn.addEventListener("click", function () {
+      state.diff.sortKeys = !state.diff.sortKeys;
+      updateDiffChrome();
+      if (dom.diffInputA.value.trim() && dom.diffInputB.value.trim()) {
+        runDiff({ quiet: true, preserveScroll: true });
+      }
+    });
+
+    dom.diffResizer.addEventListener("pointerdown", startDiffResize);
+    dom.diffResizer.addEventListener("pointermove", moveDiffResize);
+    dom.diffResizer.addEventListener("pointerup", endDiffResize);
+    dom.diffResizer.addEventListener("pointercancel", endDiffResize);
+    dom.diffResizer.addEventListener("keydown", handleDiffResizeKeydown);
+    dom.diffResizer.addEventListener("dblclick", function () {
+      applyDiffSplit(44, true);
+    });
+
     dom.statusPill.addEventListener("click", function () {
+      if (state.activeView === "diff") {
+        if (state.diff.sideA.status === "invalid" && state.diff.sideA.error) {
+          focusDiffInputAt("a", state.diff.sideA.error.index);
+        } else if (
+          state.diff.sideB.status === "invalid" &&
+          state.diff.sideB.error
+        ) {
+          focusDiffInputAt("b", state.diff.sideB.error.index);
+        } else {
+          dom.diffInputA.focus();
+        }
+        return;
+      }
+
       if (state.live.status === "invalid" && state.live.error) {
         focusInputAt(state.live.error.index);
       } else {
@@ -2564,6 +4670,7 @@
     loadPreferences();
     updateShortcutLabels();
     dom.treeRoot.setAttribute("role", "tree");
+    dom.diffTreeRoot.setAttribute("role", "tree");
     bindEvents();
 
     lastGutterLineCount = -1;
@@ -2572,17 +4679,40 @@
     updateChrome();
     dom.inputGutter.scrollTop = 0;
 
+    updateDiffEditorMetrics("a");
+    updateDiffEditorMetrics("b");
+    updateDiffSideHeader("a");
+    updateDiffSideHeader("b");
+    updateDiffChrome();
+    dom.diffGutterA.scrollTop = 0;
+    dom.diffGutterB.scrollTop = 0;
+
     const params = new URLSearchParams(window.location.search);
-    const showDemo =
-      params.has("demo") || window.location.hash === "#demo";
+    const hash = window.location.hash;
+    const savedView = storageGet(STORAGE_KEYS.view);
+
+    let initialView = savedView === "diff" ? "diff" : "format";
+    if (hash === "#diff" || params.get("view") === "diff") {
+      initialView = "diff";
+    } else if (hash === "#format" || params.get("view") === "format") {
+      initialView = "format";
+    }
+
+    switchView(initialView, { persist: false });
+
+    const showDemo = params.has("demo") || hash === "#demo";
 
     if (showDemo) {
-      loadSample({ silent: true });
+      if (initialView === "diff") {
+        loadDiffSample({ silent: true });
+      } else {
+        loadSample({ silent: true });
+      }
     } else if (
       window.matchMedia &&
       window.matchMedia("(pointer: fine)").matches
     ) {
-      dom.input.focus();
+      (initialView === "diff" ? dom.diffInputA : dom.input).focus();
     }
   }
 
