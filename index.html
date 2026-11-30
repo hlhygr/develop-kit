@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>JSON Code — JSON 格式化与递归对比工具</title>
-  <meta name="description" content="一个清爽、零依赖的 JSON 格式化与递归对比工具，支持精确错误定位、大整数保留、树形浏览以及 JSON/对象递归差异对比。">
+  <title>Develop Kit — 清爽的开发工具箱</title>
+  <meta name="description" content="一个清爽、零依赖的开发工具箱，支持 JSON 格式化校验、大整数保留、树形浏览以及 JSON/对象递归差异对比。">
   <meta name="theme-color" content="#f3f1ea">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
     /* Apply the saved theme before first paint to avoid a flash. */
     (function () {
       try {
-        var saved = localStorage.getItem("jsoncode.theme");
+        var saved =
+          localStorage.getItem("devkit.theme") ||
+          localStorage.getItem("jsoncode.theme");
         if (saved !== "light" && saved !== "dark") {
           saved = window.matchMedia &&
             window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -129,9 +131,9 @@
         </div>
         <div class="brand-text">
           <div class="brand-title-row">
-            <h1>JSON Code</h1>
+            <h1>Develop Kit</h1>
           </div>
-          <p class="brand-subtitle" id="brandSubtitle">格式化、校验、递归对比每一层结构</p>
+          <p class="brand-subtitle" id="brandSubtitle">开发工具箱 · 格式化、校验、递归对比</p>
         </div>
       </div>
 

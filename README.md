@@ -1,12 +1,12 @@
-# JSON Code
+# Develop Kit
 
-一个清爽、零依赖的 JSON 格式化与递归对比小工具，已部署在 GitHub Pages。
+一个清爽、零依赖的开发工具箱，目前已内置 JSON 格式化校验与 JSON/对象递归对比，已部署在 GitHub Pages。
 
-**在线使用：** https://hlhygr.github.io/json-code/
+**在线使用：** https://hlhygr.github.io/develop-kit/
 
 没有注册、没有统计脚本、没有第三方请求。也可以下载后双击 `index.html` 本地使用。
 
-![JSON Code 界面预览](preview.png)
+![Develop Kit 界面预览](preview.png)
 
 ## 功能
 
@@ -32,14 +32,14 @@
 
 ## 打开方式
 
-在线访问：https://hlhygr.github.io/json-code/
+在线访问：https://hlhygr.github.io/develop-kit/
 
 也可以直接双击 `index.html`，无需安装依赖。
 
 如果想用本地服务器：
 
 ```bash
-cd json-code
+cd develop-kit
 python3 -m http.server 8080
 # 打开 http://localhost:8080
 ```
@@ -67,11 +67,11 @@ python3 -m http.server 8080
 ## 目录结构
 
 ```text
-json-code/
+develop-kit/
 ├── index.html      # 页面结构
 ├── styles.css      # 界面与主题
-├── json-core.js    # 解析、序列化、语法高亮（无 DOM 依赖）
-├── app.js          # 交互、树视图、文件读写
+├── json-core.js    # 解析、序列化、递归对比、语法高亮（无 DOM 依赖）
+├── app.js          # 交互、树视图、差异视图、文件读写
 ├── favicon.svg
 └── README.md
 ```

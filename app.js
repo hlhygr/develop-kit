@@ -1,20 +1,20 @@
 /* ============================================================
-   JSON Code — application UI
+   Develop Kit — application UI
    ============================================================ */
 
 (function () {
   "use strict";
 
-  const Core = window.JSONCodeCore;
+  const Core = window.DevelopKitCore || window.JSONCodeCore;
 
   if (!Core) {
-    console.error("JSON Code: core script failed to load.");
+    console.error("Develop Kit: core script failed to load.");
     return;
   }
 
   const SAMPLE_JSON = `{
-  "project": "JSON Code",
-  "tagline": "清爽、离线的 JSON 工作台",
+  "project": "Develop Kit",
+  "tagline": "清爽、离线的开发工具箱",
   "version": "1.0.0",
   "features": [
     "格式化与压缩",
@@ -94,12 +94,12 @@
 }`;
 
   const STORAGE_KEYS = {
-    theme: "jsoncode.theme",
-    indent: "jsoncode.indent",
-    sort: "jsoncode.sort",
-    split: "jsoncode.split",
-    view: "jsoncode.view",
-    diffSplit: "jsoncode.diffSplit",
+    theme: "devkit.theme",
+    indent: "devkit.indent",
+    sort: "devkit.sort",
+    split: "devkit.split",
+    view: "devkit.view",
+    diffSplit: "devkit.diffSplit",
   };
 
   const LIVE_VALIDATE_LIMIT = 2 * 1024 * 1024;
@@ -461,7 +461,12 @@
 
   function storageGet(key) {
     try {
-      return window.localStorage.getItem(key);
+      const value = window.localStorage.getItem(key);
+      if (value !== null) return value;
+      if (key.indexOf("devkit.") === 0) {
+        return window.localStorage.getItem("jsoncode." + key.slice(7));
+      }
+      return null;
     } catch (error) {
       return null;
     }
@@ -2032,7 +2037,7 @@
         .replace(/[\\/:*?"<>|]+/g, "-");
       return base + suffix + ".json";
     }
-    return "json-code-" + timestamp() + suffix + ".json";
+    return "develop-kit-" + timestamp() + suffix + ".json";
   }
 
   function downloadResult() {

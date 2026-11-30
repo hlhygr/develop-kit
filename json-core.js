@@ -1,5 +1,5 @@
 /* ============================================================
-   JSON Code — parsing, serialization and highlighting core
+   Develop Kit — JSON/object parsing, diffing and highlighting core
    No DOM dependencies. Runs in the browser and in Node.
    ============================================================ */
 
@@ -9,6 +9,7 @@
     module.exports = api;
   }
   if (root) {
+    root.DevelopKitCore = api;
     root.JSONCodeCore = api;
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
@@ -110,7 +111,7 @@
         fail(
           "嵌套层级过深",
           index,
-          "JSON Code 最多支持 " + MAX_DEPTH + " 层嵌套。"
+          "Develop Kit 最多支持 " + MAX_DEPTH + " 层嵌套。"
         );
       }
 
