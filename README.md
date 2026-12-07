@@ -2,7 +2,7 @@
 
 一个清爽、零依赖的开发工具箱，目前已内置 JSON 格式化校验与 JSON/对象递归对比，已部署在 GitHub Pages。
 
-**在线使用：** https://hlhygr.github.io/develop-kit/
+**在线使用：** https://hlhygr.github.io/tools/
 
 没有注册、没有统计脚本、没有第三方请求。也可以下载后双击 `index.html` 本地使用。
 
@@ -32,7 +32,7 @@
 
 ## 打开方式
 
-在线访问：https://hlhygr.github.io/develop-kit/
+在线访问：https://hlhygr.github.io/tools/
 
 也可以直接双击 `index.html`，无需安装依赖。
 
@@ -45,6 +45,18 @@ python3 -m http.server 8080
 ```
 
 也可以使用任意静态服务器，例如 `npx serve .`。
+
+## 发布
+
+站点由 [统一托管仓库](https://github.com/hlhygr/hlhygr.github.io) 的 `main` 分支提供服务。两个仓库在本地同级存放时，在本仓库根目录运行以下命令，将当前提交的运行文件导出至托管仓库的 `tools/`：
+
+```bash
+git -C ../hlhygr.github.io pull --ff-only
+git archive --prefix=tools/ HEAD -- index.html styles.css json-core.js app.js favicon.svg | tar -x -C ../hlhygr.github.io
+git -C ../hlhygr.github.io diff -- tools/
+```
+
+核对文件后，在托管仓库提交并推送 `tools/` 的变更，GitHub Pages 会自动发布。
 
 ## 快捷键
 
